@@ -1,0 +1,13 @@
+{
+  "port": 8090,
+  "data_dir": "./data",
+  "recordings_dir": "./recordings",
+  "log_dir": "./logs",
+  "ffmpeg_path": "ffmpeg",
+  "rclone": {
+    "enabled": false,
+    "path": "rclone",
+    "remote": "",
+    "remote_path": ""
+  }
+}

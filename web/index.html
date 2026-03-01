@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camcord - Monitor</title>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@4.1.0/fonts/remixicon.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <i class="ri-camera-lens-line"></i>
+            <span>Camcord</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="#" class="nav-item active" data-page="live">
+                <i class="ri-live-line"></i>
+                <span>Ao Vivo</span>
+            </a>
+            <a href="#" class="nav-item" data-page="cameras">
+                <i class="ri-camera-line"></i>
+                <span>Câmeras</span>
+            </a>
+            <a href="#" class="nav-item" data-page="recordings">
+                <i class="ri-video-line"></i>
+                <span>Gravações</span>
+            </a>
+            <a href="#" class="nav-item" data-page="logs">
+                <i class="ri-file-list-3-line"></i>
+                <span>Logs</span>
+            </a>
+            <a href="#" class="nav-item" data-page="settings">
+                <i class="ri-settings-3-line"></i>
+                <span>Configurações</span>
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="status-indicator" id="systemStatus">
+                <span class="status-dot online"></span>
+                <span>Sistema Online</span>
+            </div>
+        </div>
+    </aside>
+
+    <main class="content">
+        <!-- Live View -->
+        <section class="page active" id="page-live">
+            <div class="page-header">
+                <h1><i class="ri-live-line"></i> Visualização ao Vivo</h1>
+                <div class="page-actions">
+                    <select id="gridLayout" class="form-select">
+                        <option value="2">2x2</option>
+                        <option value="3" selected>3x3</option>
+                        <option value="4">4x4</option>
+                    </select>
+                </div>
+            </div>
+            <div class="live-grid" id="liveGrid"></div>
+            <div class="live-focus" id="liveFocus">
+                <div class="live-focus-main" id="liveFocusMain"></div>
+                <div class="live-focus-thumbs" id="liveFocusThumbs"></div>
+            </div>
+            <div class="empty-state" id="liveEmpty" style="display:none">
+                <i class="ri-camera-off-line"></i>
+                <h3>Nenhuma câmera configurada</h3>
+                <p>Adicione câmeras na seção de gerenciamento para começar a monitorar.</p>
+                <button class="btn btn-primary" onclick="App.navigate('cameras')">
+                    <i class="ri-add-line"></i> Adicionar Câmera
+                </button>
+            </div>
+        </section>
+
+        <!-- Cameras Management -->
+        <section class="page" id="page-cameras">
+            <div class="page-header">
+                <h1><i class="ri-camera-line"></i> Gerenciar Câmeras</h1>
+                <div class="page-actions">
+                    <button class="btn btn-primary" onclick="Cameras.showForm()">
+                        <i class="ri-add-line"></i> Nova Câmera
+                    </button>
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="table" id="camerasTable">
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>URL RTSP</th>
+                            <th>Status</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="camerasBody"></tbody>
+                </table>
+            </div>
+            <div class="empty-state" id="camerasEmpty" style="display:none">
+                <i class="ri-camera-off-line"></i>
+                <h3>Nenhuma câmera cadastrada</h3>
+                <p>Clique no botão acima para adicionar sua primeira câmera.</p>
+            </div>
+        </section>
+
+        <!-- Recordings -->
+        <section class="page" id="page-recordings">
+            <div class="page-header">
+                <h1><i class="ri-video-line"></i> Gravações</h1>
+                <div class="page-actions">
+                    <div class="disk-usage" id="diskUsage"></div>
+                    <button class="btn btn-secondary btn-sm" onclick="Recordings.load(Recordings.page)">
+                        <i class="ri-refresh-line"></i> Atualizar
+                    </button>
+                    <button class="btn btn-secondary btn-sm" onclick="Recordings.openFolder()">
+                        <i class="ri-folder-open-line"></i> Abrir pasta
+                    </button>
+                </div>
+            </div>
+            <div class="filters recordings-filters">
+                <select id="recCameraFilter" class="form-select" title="Filtrar por câmera">
+                    <option value="">Todas as câmeras</option>
+                </select>
+                <input type="date" id="recDateFrom" class="form-input" placeholder="De" title="Data inicial">
+                <input type="date" id="recDateTo" class="form-input" placeholder="Até" title="Data final">
+                <label class="toggle-label">
+                    <input type="checkbox" id="recOnlyWithEvents">
+                    <span>Mostrar apenas gravações com eventos</span>
+                </label>
+                <button class="btn btn-secondary" onclick="Recordings.load()">
+                    <i class="ri-filter-line"></i> Filtrar
+                </button>
+            </div>
+            <div class="recordings-view-tabs" aria-label="Visualização de gravações">
+                <button type="button" class="recordings-view-tab" data-recordings-view="list"
+                    onclick="Recordings.setView('list')">
+                    <i class="ri-list-check-2"></i> Lista
+                </button>
+                <button type="button" class="recordings-view-tab active" data-recordings-view="events"
+                    onclick="Recordings.setView('events')">
+                    <i class="ri-notification-3-line"></i> Eventos
+                </button>
+            </div>
+            <div id="recordingsListView">
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Câmera</th>
+                                <th>Data/Hora</th>
+                                <th>Arquivo</th>
+                                <th>Tamanho</th>
+                                <th>Eventos</th>
+                                <th>Sincronizado</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recordingsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div id="recordingsEventsView" class="recordings-events-view">
+                <div id="recordingsEventsGrid" class="recordings-events-grid"></div>
+            </div>
+            <div class="pagination" id="recordingsPagination"></div>
+        </section>
+
+        <!-- Logs -->
+        <section class="page" id="page-logs">
+            <div class="page-header">
+                <h1><i class="ri-file-list-3-line"></i> Logs do Sistema</h1>
+                <div class="page-actions">
+                    <button class="btn btn-secondary" onclick="Logs.load()">
+                        <i class="ri-refresh-line"></i> Atualizar
+                    </button>
+                    <button class="btn btn-danger" onclick="Logs.clear()">
+                        <i class="ri-delete-bin-line"></i> Limpar
+                    </button>
+                </div>
+            </div>
+            <div class="filters">
+                <select id="logLevelFilter" class="form-select">
+                    <option value="">Todos os níveis</option>
+                    <option value="INFO">Info</option>
+                    <option value="WARN">Aviso</option>
+                    <option value="ERROR">Erro</option>
+                </select>
+                <input type="text" id="logSourceFilter" class="form-input" placeholder="Filtrar por fonte...">
+                <button class="btn btn-secondary" onclick="Logs.load()">
+                    <i class="ri-filter-line"></i> Filtrar
+                </button>
+            </div>
+            <div class="logs-container" id="logsContainer"></div>
+            <div class="pagination" id="logsPagination"></div>
+        </section>
+
+        <!-- Settings -->
+        <section class="page" id="page-settings">
+            <div class="page-header">
+                <h1><i class="ri-settings-3-line"></i> Configurações</h1>
+            </div>
+            <div class="settings-grid">
+                <div class="settings-card">
+                    <h3><i class="ri-hard-drive-3-line"></i> Armazenamento</h3>
+                    <div class="form-group">
+                        <label>Período de Retenção (dias)</label>
+                        <input type="number" id="settRetentionDays" class="form-input" min="1" max="365">
+                    </div>
+                    <div class="form-group">
+                        <label>Duração do Segmento (segundos)</label>
+                        <select id="settSegmentDuration" class="form-select">
+                            <option value="900">15m</option>
+                            <option value="1800">30m</option>
+                            <option value="3600">1h</option>
+                            <option value="7200">2h</option>
+                            <option value="21600">6h</option>
+                            <option value="86400">1d</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>FFmpeg Threads (limite de núcleos)</label>
+                        <input type="number" id="settFFmpegThreads" class="form-input" min="1" max="32" placeholder="1">
+                    </div>
+                </div>
+                <div class="settings-card">
+                    <h3><i class="ri-bug-line"></i> Debug</h3>
+                    <div class="form-group">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="settLogDebug">
+                            <span>Debug information</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="settings-card">
+                    <h3><i class="ri-cloud-line"></i> Rclone (Cloud Sync)</h3>
+                    <div class="form-group">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="settRcloneEnabled">
+                            <span>Sincronização habilitada</span>
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label>Remote</label>
+                        <div class="input-group">
+                            <select id="settRcloneRemote" class="form-select"></select>
+                            <button class="btn btn-sm" onclick="Settings.loadRemotes()">
+                                <i class="ri-refresh-line"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Caminho Remoto</label>
+                        <input type="text" id="settRcloneRemotePath" class="form-input" placeholder="/camcord-backups">
+                    </div>
+                    <div class="form-group">
+                        <label>Intervalo de Sync (minutos)</label>
+                        <input type="number" id="settRcloneSchedule" class="form-input" min="5" max="1440">
+                    </div>
+                    <button class="btn btn-secondary" onclick="Settings.testRclone()">
+                        <i class="ri-wifi-line"></i> Testar Conexão
+                    </button>
+                </div>
+                <div class="settings-card">
+                    <h3><i class="ri-brain-line"></i> LLM (Eventos)</h3>
+                    <div class="form-group">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="settLLMEnabled">
+                            <span>Análise de gravações habilitada</span>
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label>Endpoint</label>
+                        <input type="text" id="settLLMEndpoint" class="form-input"
+                            placeholder="https://inference.aivax.net/api/v1/chat/completions">
+                    </div>
+                    <div class="form-group">
+                        <label>Modelo</label>
+                        <input type="text" id="settLLMModel" class="form-input" placeholder="gpt-5-mini-2025-08-07">
+                    </div>
+                    <div class="form-group">
+                        <label>API Key</label>
+                        <input type="password" id="settLLMApiKey" class="form-input" placeholder="$AIVAX_API_KEY">
+                    </div>
+                    <div class="form-group">
+                        <label>JSON healing (max_attempts)</label>
+                        <select id="settLLMMaxAttempts" class="form-select">
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5" selected>5</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                            <option value="8">8</option>
+                            <option value="9">9</option>
+                            <option value="10">10</option>
+                            <option value="11">11</option>
+                            <option value="12">12</option>
+                            <option value="13">13</option>
+                            <option value="14">14</option>
+                            <option value="15">15</option>
+                            <option value="16">16</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="settings-actions">
+                <button class="btn btn-secondary" onclick="Settings.exportConfig()">
+                    <i class="ri-download-2-line"></i> Exportar Config
+                </button>
+                <button class="btn btn-secondary" onclick="Settings.importConfig()">
+                    <i class="ri-upload-2-line"></i> Importar Config
+                </button>
+                <button class="btn btn-primary" onclick="Settings.save()">
+                    <i class="ri-save-line"></i> Salvar Configurações
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Camera Form Modal -->
+    <div class="modal" id="cameraModal">
+        <div class="modal-backdrop" onclick="Cameras.hideForm()"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="cameraModalTitle">Nova Câmera</h2>
+                <button class="modal-close" onclick="Cameras.hideForm()">
+                    <i class="ri-close-line"></i>
+                </button>
+            </div>
+            <form id="cameraForm" onsubmit="Cameras.save(event)">
+                <input type="hidden" id="camId">
+                <div class="form-group">
+                    <label>Nome *</label>
+                    <input type="text" id="camName" class="form-input" required placeholder="Ex: Entrada Principal">
+                </div>
+                <div class="form-group">
+                    <label>URL RTSP *</label>
+                    <input type="text" id="camUrl" class="form-input" required
+                        placeholder="rtsp://192.168.1.100:554/stream">
+                </div>
+                <div class="form-group">
+                    <label class="toggle-label">
+                        <input type="checkbox" id="camEnabled" checked>
+                        <span>Câmera habilitada</span>
+                    </label>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="Cameras.hideForm()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Config Export Modal -->
+    <div class="modal" id="configExportModal">
+        <div class="modal-backdrop" onclick="Settings.closeExportModal()"></div>
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h2><i class="ri-download-2-line"></i> Exportar Config</h2>
+                <button class="modal-close" onclick="Settings.closeExportModal()">
+                    <i class="ri-close-line"></i>
+                </button>
+            </div>
+            <div class="form-group">
+                <label>Config JSON</label>
+                <textarea id="configExportText" class="form-input" rows="14" readonly></textarea>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="Settings.copyExportConfig()">
+                    <i class="ri-clipboard-line"></i> Copiar
+                </button>
+                <button type="button" class="btn btn-primary" onclick="Settings.closeExportModal()">
+                    <i class="ri-check-line"></i> Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Config Import Modal -->
+    <div class="modal" id="configImportModal">
+        <div class="modal-backdrop" onclick="Settings.closeImportModal()"></div>
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h2><i class="ri-upload-2-line"></i> Importar Config</h2>
+                <button class="modal-close" onclick="Settings.closeImportModal()">
+                    <i class="ri-close-line"></i>
+                </button>
+            </div>
+            <div class="form-group">
+                <label>Config JSON</label>
+                <textarea id="configImportText" class="form-input" rows="14" placeholder="Cole aqui o JSON exportado..."
+                    oninput="Settings.onImportModalInput()"></textarea>
+            </div>
+            <div class="form-group">
+                <label class="toggle-label">
+                    <input type="checkbox" id="configImportConfirm" onchange="Settings.onImportModalInput()">
+                    <span>Confirmo que isso substitui todas as câmeras e aplica settings (exceto rclone).</span>
+                </label>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="Settings.closeImportModal()">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="configImportBtn"
+                    onclick="Settings.doImportFromModal()" disabled>
+                    <i class="ri-upload-2-line"></i> Importar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recording Events Modal -->
+    <div class="modal" id="recordingEventsModal">
+        <div class="modal-backdrop" onclick="Recordings.closeEventModal()"></div>
+        <div class="modal-content modal-recording-events">
+            <div class="modal-header">
+                <h2 id="recordingEventsModalTitle"><i class="ri-film-line"></i> Evento da gravação</h2>
+                <button class="modal-close" onclick="Recordings.closeEventModal()" title="Fechar modal">
+                    <i class="ri-close-line"></i>
+                </button>
+            </div>
+            <div class="recordings-modal-meta" id="recordingEventsModalMeta"></div>
+            <div class="recordings-modal-body">
+                <div class="recordings-modal-player">
+                    <video id="recordingEventsVideo" controls playsinline preload="metadata"></video>
+                </div>
+                <div class="recordings-modal-events">
+                    <h3><i class="ri-notification-3-line"></i> Eventos detectados</h3>
+                    <div id="recordingEventsList" class="recordings-modal-events-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+
+</html>
